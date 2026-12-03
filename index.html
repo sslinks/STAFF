@@ -417,6 +417,7 @@ function review(){
       closeM();kickSync();
       if(U.role=='delivery'&&d.bill&&!dupInfo.photoBy){ showPhotoScreen(item.id,d.bill,null,''); }
       else if(U.role=='accounts'&&U.office){ showPhotoScreen(item.id,d.bill,null,'','bill'); }
+      else if(U.role=='orders'&&d.type=='Order received'){ showPhotoScreen(item.id,d.party,null,'','order'); }
       else{
         build();
         var t='✅ Saved. '+(navigator.onLine?'Uploading now.':'No network - it will upload automatically.');
@@ -438,10 +439,10 @@ function closeM(){$('modal').style.display='none';$('yes').textContent='Yes, sub
 // ---------- bill scan (like CamScanner) ----------
 var photoPages=[],SCAN=null;
 var currentEntryId='',photoTarget='',photoAfter=null;
-var PHOTO_WHAT={'':'Scan the delivery bill','bill':'Scan or upload the bill copy / LR (optional)','ack':'Scan or upload the acknowledgement (signed copy / POD)'};
+var PHOTO_WHAT={'':'Scan the delivery bill','bill':'Scan or upload the bill copy / LR (optional)','ack':'Scan or upload the acknowledgement (signed copy / POD)','order':'Take a photo of the order: order book page, the shop\'s list or a WhatsApp screenshot'};
 function showPhotoScreen(entryId,billNo,res,note,target,after){
   currentEntryId=entryId;currentBillNo=billNo;photoPages=[];photoTarget=target||'';photoAfter=after||null;
-  var t=photoAfter?'Bill No. '+esc(billNo)+':':'✅ Bill No. '+esc(billNo)+' saved'+(navigator.onLine?'.':' on this phone (no network).');
+  var t=photoAfter?'Bill No. '+esc(billNo)+':':photoTarget==='order'?'✅ Order from '+esc(billNo)+' saved'+(navigator.onLine?'.':' on this phone (no network).'):'✅ Bill No. '+esc(billNo)+' saved'+(navigator.onLine?'.':' on this phone (no network).');
   if(res&&res.splitValue)t+=' Net/split amount: Rs '+res.splitValue+' each (x'+res.totalEntries+').';
   $('msg').innerHTML=note||'';
   photoHome(t);
@@ -654,14 +655,14 @@ function sendPdf(pdfBase64,pages){
     ps.textContent='Saving...';
     qPut({id:newId(),kind:'scan',seq:Date.now()+Math.random(),entryId:currentEntryId,token:U.token,email:U.email,bill:currentBillNo,target:photoTarget,b64:pdfBase64,pages:pages,status:'pending',createdAt:Date.now()}).then(function(){
       kickSync();
-      var t=(photoTarget==='ack'?'✅ Acknowledgement saved. ':photoTarget==='bill'?'✅ Bill copy saved. ':'✅ Saved with bill scan. ')+(navigator.onLine?'Uploading now.':'It will upload when the network is back.');
+      var t=(photoTarget==='ack'?'✅ Acknowledgement saved. ':photoTarget==='bill'?'✅ Bill copy saved. ':photoTarget==='order'?'✅ Order photo saved. ':'✅ Saved with bill scan. ')+(navigator.onLine?'Uploading now.':'It will upload when the network is back.');
       if(photoAfter){var f=photoAfter;photoAfter=null;f(t);return;}
       build();$('msg').style.color='green';$('msg').textContent=t;
     },function(e){if($('doneBtn'))$('doneBtn').disabled=false;ps.textContent='⚠️ Could not save on this phone: '+(e&&e.message||e);});
   }catch(err){if($('doneBtn'))$('doneBtn').disabled=false;ps.textContent='⚠️ '+err.message;}
 }
 function skipPhoto(){if(photoAfter){var f=photoAfter;photoAfter=null;f('');return;}
-  build();$('msg').style.color='green';$('msg').textContent=photoTarget==='bill'?'Saved without photo. You can add the bill copy or acknowledgement later in the Entries tab.':'Saved without photo. Please give the bill copy to the office.';}
+  build();$('msg').style.color='green';$('msg').textContent=photoTarget==='order'?'Order saved without a photo.':photoTarget==='bill'?'Saved without photo. You can add the bill copy or acknowledgement later in the Entries tab.':'Saved without photo. Please give the bill copy to the office.';}
 
 // ---------- Today's entries (view only) ----------
 var CHECKCOL={'OK':'#14532d','FAR FROM STORE':'#b00020','WEAK GPS':'#8a5a00','NO GPS':'#b00020'};
